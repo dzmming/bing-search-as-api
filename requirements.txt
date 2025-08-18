@@ -1,2 +1,5 @@
 fastapi
 uvicorn[standard]
+azure-ai-projects
+azure-identity
+python-dotenv

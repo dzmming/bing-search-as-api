@@ -2,7 +2,7 @@ from fastapi import FastAPI, Query
 import os  
   
 from azure.ai.projects import AIProjectClient  
-from azure.ai.projects.models import BingGroundingTool  
+from azure.ai.agents.models import BingGroundingTool
 from azure.identity import DefaultAzureCredential  
 from dotenv import load_dotenv
 
@@ -30,33 +30,30 @@ async def search(query: str = Query(..., description="Search query")):
   
     # Step 0: Validate environment variables  
     print("Step 0: Validating environment variables...")  
-    project_conn_str = os.environ.get("PROJECT_CONNECTION_STRING_ENV")
+    project_endpoint = os.environ.get("PROJECT_ENDPOINT_ENV")
     bing_connection_name = os.environ.get("BING_CONNECTION_NAME_ENV")
-    agent_name = "new-agent"
 
 
     missing_vars = []
-    if not project_conn_str:
-        missing_vars.append("PROJECT_CONNECTION_STRING_ENV")
+    if not project_endpoint:
+        missing_vars.append("PROJECT_ENDPOINT_ENV")
     if not bing_connection_name:
         missing_vars.append("BING_CONNECTION_NAME_ENV")
     if missing_vars:
         raise EnvironmentError(
             f"Missing environment variable(s): {', '.join(missing_vars)}"
         )
-        raise EnvironmentError(  
-            f"Missing environment variable(s): {', '.join(missing_vars)}"  
-        )  
     print("Environment variables validated successfully.")  
   
     try:  
         # Step 1: Initialize the AI Project Client with default credentials  
         print("Step 1: Initializing Azure AI Project Client...")  
         credential = DefaultAzureCredential()  
-        project_client = AIProjectClient.from_connection_string(  
-            credential=credential,  
-            conn_str=project_conn_str  
+        project_client = AIProjectClient(  
+            credential=DefaultAzureCredential(),  
+            endpoint = project_endpoint
         )  
+
         print("Azure AI Project Client initialized.")  
   
         with project_client:  
@@ -68,32 +65,27 @@ async def search(query: str = Query(..., description="Search query")):
 
             # Initialize the Bing Grounding tool with the connection name
             bing_tool = BingGroundingTool(connection_id=bing_connection_name)
+            print("Bing tool initialized.")
 
-            agents = project_client.agents.list_agents()
-            # print(f"Available agents:{agents.data}")
-            agent = next((a for a in agents.data if a.name == agent_name), None)
-            # print(f"Agent found: {agent}")
-
-            if agent is None:
-                # Step 3: Create an agent with the Bing Grounding tool  
-                print("Step 3: Creating agent with Bing Grounding Tool...")  
-                agent = project_client.agents.create_agent(  
-                    model="gpt-4o-increasing-rate",  # Model deployment name
-                    name="new-agent",  
-                    instructions="you are a helpful agent",  
-                    tools=bing_tool.definitions,  
-                    headers={"x-ms-enable-preview": "true"}  
-                )  
-                print(f"Created agent, ID: {agent.id}")  
+            # Step 3: Create an agent with the Bing Grounding tool  
+            print("Step 3: Creating agent with Bing Grounding Tool...")  
+            agent = project_client.agents.create_agent(  
+                model=os.environ.get("AZURE_OPENAI_MODEL_NAME"),  # Model deployment name
+                name="new-agent",  
+                instructions="you are a helpful agent",  
+                tools=bing_tool.definitions,  
+                headers={"x-ms-enable-preview": "true"}  
+            )  
+            print(f"Created agent, ID: {agent.id}")  
   
             # Step 4: Create a conversation thread  
             print("Step 4: Creating conversation thread...")  
-            thread = project_client.agents.create_thread()  
+            thread = project_client.agents.threads.create()
             print(f"Created thread, ID: {thread.id}")  
   
             # Step 5: Add a user message to the thread  
             print("Step 5: Adding user message to the thread...")  
-            user_message = project_client.agents.create_message(  
+            user_message = project_client.agents.messages.create(  
                 thread_id=thread.id,  
                 role="user",  
                 content=query  
@@ -102,7 +94,7 @@ async def search(query: str = Query(..., description="Search query")):
   
             # Step 6: Run the agent  
             print("Step 6: Running the agent...")  
-            run = project_client.agents.create_and_process_run(  
+            run = project_client.agents.runs.create_and_process(
                 thread_id=thread.id,  
                 agent_id=agent.id  
             )  
@@ -111,18 +103,18 @@ async def search(query: str = Query(..., description="Search query")):
             if run.status == "failed":  
                 print(f"Run failed: {run.last_error}")  
             else:  
-                # Step 8: Retrieve and print the agent's response  
-                print("Step 8: Retrieving agent's response...")  
-                messages = project_client.agents.list_messages(thread_id=thread.id)  
-                last_msg = messages.get_last_text_message_by_role("assistant")  
+                # Step 7: Retrieve and print the agent's response  
+                print("Step 7: Retrieving agent's response...")  
+                messages = project_client.agents.messages.list(thread_id=thread.id)  
+                agent_message = None
+                for message in messages:
+                    print(f"Role: {message.role}, Content: {message.content}")
+                    role_str = str(getattr(message, "role", "")).lower()
+                    if role_str == "messagerole.agent":
+                        agent_message = message
+                return {"response": agent_message}
   
-                if last_msg:  
-                    print(f"Agent Response: {last_msg.text.value}")  
-                else:  
-                    print("No response from the agent.")  
-                return {"response": last_msg}
-  
-            # Step 9 (optional): Clean up resources  
+            # Step 8 (optional): Clean up resources  
             #print("Step 9: Cleaning up resources...")  
             #project_client.agents.delete_agent(agent.id)  
             #print(f"Deleted agent (ID: {agent.id})")  
@@ -130,5 +122,5 @@ async def search(query: str = Query(..., description="Search query")):
     except Exception as e:  
         print(f"An error occurred: {e}")  
   
-    print("Bing Grounding AI agent setup process completed.")  
+    print("Bing Grounding AI agent setup process completed.")
 

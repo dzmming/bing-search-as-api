@@ -4,14 +4,6 @@
 
 This FastAPI application provides a search endpoint that leverages Azure AI Project Client and Bing Grounding to process user queries. It initializes an AI agent with Bing Grounding capabilities, creates conversation threads, and retrieves relevant search results to provide accurate responses.
 
-Setup:
-
-![Screenshot 2025-04-04 121703](https://github.com/user-attachments/assets/74bb387b-0efe-4537-97bd-72c04974fe10)
-
-
-
-Example usage:
-![Screenshot 2025-04-03 125616](https://github.com/user-attachments/assets/748fad33-8282-49c5-99c7-62e54ec299ca)
 
 Example request:
 `http://127.0.0.1:8000/search?query=wisconsin%20election`
@@ -73,12 +65,7 @@ Example response:
     pip install -r requirements.txt
     ```
 
-3.  Set the required environment variables:
-
-    ```bash
-    export PROJECT_CONNECTION_STRING_ENV="<your_project_connection_string>"
-    export BING_CONNECTION_NAME_ENV="<your_bing_connection_name>"
-    ```
+3.  Set the required environment variables in `.env.example` file, and remember to rename the file name as `.env`. Follow the instructions in this [file](https://learn.microsoft.com/en-us/azure/ai-foundry/agents/how-to/tools/bing-code-samples?pivots=python).
 
 ## Usage
 
@@ -99,7 +86,7 @@ Example response:
     ```
     http://localhost:8000/docs
     ```
-    ** This is a POC and performance is not optimized.
+    *This is a POC and performance is not optimized.*
 
 ## API Endpoint
 
