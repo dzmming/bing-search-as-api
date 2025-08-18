@@ -1,5 +1,8 @@
 # Bing Grounding API
 
+## Introduction
+Grounding with Bing Search is a tool in Azure AI Agent service, you could use the code in this repository to build a GET API to get results of Bing search. For more information, refer to original product documentation: [Grounding with bing search](https://learn.microsoft.com/en-us/azure/ai-foundry/agents/how-to/tools/bing-grounding).
+
 ## Description
 
 This FastAPI application provides a search endpoint that leverages Azure AI Project Client and Bing Grounding to process user queries. It initializes an AI agent with Bing Grounding capabilities, creates conversation threads, and retrieves relevant search results to provide accurate responses.
