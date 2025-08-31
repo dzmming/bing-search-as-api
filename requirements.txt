@@ -1,5 +1,10 @@
 fastapi
-uvicorn[standard]
-azure-ai-projects
-azure-identity
+uvicorn
+gunicorn
+azure-ai-projects>=1.0.0b4
+azure-core>=1.30.0
+azure-identity>=1.15.0
 python-dotenv
+cryptography>=41.0.0
+pyopenssl>=23.3.0
+requests>=2.31.0
